@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UTFPR Campus Navigator</title>
+  <meta name="description" content="Menor caminho entre prédios da UTFPR Campus Londrina usando Teoria dos Grafos e o algoritmo de Dijkstra.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topo">
+    <div class="marca">
+      <img class="logo-utfpr" src="assets/logo-utfpr.png" alt="UTFPR — Universidade Tecnológica Federal do Paraná" width="1024" height="407">
+      <span class="divisor" aria-hidden="true"></span>
+      <div>
+        <h1>UTFPR Campus Navigator <span class="selo">Campus Londrina</span></h1>
+        <p>Encontre o menor caminho entre os prédios do campus com Teoria dos Grafos e o algoritmo de Dijkstra.</p>
+      </div>
+    </div>
+    <nav class="menu" aria-label="Seções do site">
+      <a href="#navegador">Navegador</a>
+      <a href="#aprender">Aprenda sobre grafos</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+  </header>
+
+  <main class="layout" id="navegador">
+
+    <aside class="painel">
+
+      <section class="cartao">
+        <h2>
+          <svg viewBox="0 0 24 24" class="icone"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>
+          Navegação
+        </h2>
+
+        <label for="origem"><span class="ponto origem"></span>Origem</label>
+        <select id="origem"></select>
+
+        <label for="destino"><span class="ponto destino"></span>Destino</label>
+        <select id="destino"></select>
+
+        <button id="btnBuscar" class="btn primario">Encontrar melhor caminho</button>
+        <div class="linha-botoes">
+          <button id="btnLimpar" class="btn secundario">Limpar rota</button>
+          <button id="btnGrafo" class="btn secundario">Visualizar grafo</button>
+        </div>
+        <p id="mensagem" class="mensagem" role="status"></p>
+      </section>
+
+      <section class="cartao" id="resultado" hidden>
+        <h2>
+          <svg viewBox="0 0 24 24" class="icone"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+          Resultado
+        </h2>
+
+        <div class="destaque">
+          <span id="resDistancia" class="valor">—</span>
+          <span class="rotulo">distância total <em>(estimativa)</em></span>
+        </div>
+
+        <dl class="dados">
+          <div><dt>Origem</dt><dd id="resOrigem"></dd></div>
+          <div><dt>Destino</dt><dd id="resDestino"></dd></div>
+          <div><dt>Conexões utilizadas</dt><dd id="resConexoes"></dd></div>
+        </dl>
+
+        <h3>Percurso</h3>
+        <ol id="resPercurso" class="percurso"></ol>
+      </section>
+
+      <p class="aviso">
+        <strong>Distâncias provisórias.</strong> A planta não possui escala; os pesos foram
+        estimados pelo comprimento dos caminhos na imagem (0,5 m por pixel) e devem ser
+        substituídos por medidas reais em <code>graph.js</code>.
+      </p>
+    </aside>
+
+    <section class="mapa" id="mapa" aria-label="Planta da UTFPR Campus Londrina">
+      <div class="palco" id="palco">
+        <img src="assets/planta-utfpr.png" width="1411" height="639" alt="Planta arquitetônica da UTFPR Campus Londrina" draggable="false">
+        <svg id="sobreposicao" viewBox="0 0 1411 639" width="1411" height="639">
+          <g id="camadaArestas"></g>
+          <g id="camadaRota"></g>
+          <g id="camadaVertices"></g>
+        </svg>
+      </div>
+
+      <div class="controles-zoom">
+        <button id="zoomMais" title="Aproximar" aria-label="Aproximar">+</button>
+        <button id="zoomMenos" title="Afastar" aria-label="Afastar">−</button>
+        <button id="zoomAjustar" title="Ver planta inteira" aria-label="Ver planta inteira">
+          <svg viewBox="0 0 24 24" class="icone"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+
+      <div class="legenda">
+        <span><i class="l-aresta"></i>Conexão cadastrada</span>
+        <span><i class="l-rota"></i>Rota calculada</span>
+        <span><i class="l-passagem"></i>Ponto de passagem</span>
+      </div>
+    </section>
+  </main>
+
+  <section class="aprender" id="aprender">
+    <div class="conteudo">
+
+      <header class="secao-topo">
+        <span class="sobretitulo">Espaço educativo</span>
+        <h2>Aprenda sobre grafos</h2>
+        <p>
+          O mapa acima parece só um desenho de prédios, mas por trás dele existe uma ideia
+          matemática poderosa: o <strong>grafo</strong>. Aqui você vai descobrir o que é um grafo,
+          de onde ele veio, onde ele aparece no seu dia a dia e como o computador usa grafos
+          para encontrar o caminho mais curto.
+        </p>
+      </header>
+
+      <article class="bloco">
+        <div class="bloco-numero">1</div>
+        <div class="bloco-corpo">
+          <h3>O que é um grafo?</h3>
+          <p>
+            Um <strong>grafo</strong> é uma forma de representar <em>coisas</em> e as <em>ligações</em> entre elas.
+            As coisas são chamadas de <strong>vértices</strong> (desenhados como bolinhas) e as ligações
+            são chamadas de <strong>arestas</strong> (desenhadas como linhas).
+          </p>
+          <p>
+            Pode parecer simples, e é! Essa simplicidade é justamente o que torna os grafos tão úteis:
+            quase tudo no mundo pode ser visto como “coisas ligadas a outras coisas”.
+          </p>
+
+          <div class="figuras">
+            <figure>
+              <svg viewBox="0 0 260 170" class="ilustracao" role="img" aria-label="Grafo de amizades entre cinco pessoas">
+                <g class="il-aresta">
+                  <line x1="50" y1="40" x2="140" y2="30"/><line x1="50" y1="40" x2="70" y2="130"/>
+                  <line x1="140" y1="30" x2="70" y2="130"/><line x1="140" y1="30" x2="215" y2="85"/>
+                  <line x1="70" y1="130" x2="170" y2="140"/><line x1="215" y1="85" x2="170" y2="140"/>
+                </g>
+                <g class="il-vertice">
+                  <circle cx="50" cy="40" r="18"/><text x="50" y="40">Ana</text>
+                  <circle cx="140" cy="30" r="18"/><text x="140" y="30">Beto</text>
+                  <circle cx="70" cy="130" r="18"/><text x="70" y="130">Caio</text>
+                  <circle cx="215" cy="85" r="18"/><text x="215" y="85">Duda</text>
+                  <circle cx="170" cy="140" r="18"/><text x="170" y="140">Eva</text>
+                </g>
+              </svg>
+              <figcaption><strong>Grafo de amizades.</strong> Cada pessoa é um vértice; cada amizade é uma aresta.</figcaption>
+            </figure>
+
+            <figure>
+              <svg viewBox="0 0 260 170" class="ilustracao" role="img" aria-label="Grafo ponderado com quatro cidades e distâncias">
+                <g class="il-aresta">
+                  <line x1="40" y1="85" x2="130" y2="30"/><line x1="40" y1="85" x2="130" y2="140"/>
+                  <line x1="130" y1="30" x2="130" y2="140"/><line x1="130" y1="30" x2="220" y2="85"/>
+                  <line x1="130" y1="140" x2="220" y2="85"/>
+                </g>
+                <g class="il-peso">
+                  <text x="78" y="50">5</text><text x="78" y="122">3</text><text x="142" y="88">1</text>
+                  <text x="182" y="50">7</text><text x="182" y="122">4</text>
+                </g>
+                <g class="il-vertice">
+                  <circle cx="40" cy="85" r="18"/><text x="40" y="85">X</text>
+                  <circle cx="130" cy="30" r="18"/><text x="130" y="30">Y</text>
+                  <circle cx="130" cy="140" r="18"/><text x="130" y="140">Z</text>
+                  <circle cx="220" cy="85" r="18"/><text x="220" y="85">W</text>
+                </g>
+              </svg>
+              <figcaption><strong>Grafo ponderado.</strong> Cidades fictícias ligadas por estradas; o número em cada aresta é o seu <em>peso</em> (por exemplo, a distância).</figcaption>
+            </figure>
+          </div>
+
+          <p class="pergunta">
+            <strong>Pense rápido:</strong> no grafo das cidades, qual é o caminho mais curto de X até W?
+            Ir direto por Y custa 5 + 7 = 12. Mas X → Z → W custa 3 + 4 = <strong>7</strong>.
+            Olhar só o “caminho mais direto” nem sempre funciona, e é por isso que precisamos de um método!
+          </p>
+        </div>
+      </article>
+
+      <article class="bloco">
+        <div class="bloco-numero">2</div>
+        <div class="bloco-corpo">
+          <h3>Vocabulário dos grafos</h3>
+          <p>Algumas palavras que aparecem sempre que falamos de grafos:</p>
+          <dl class="glossario">
+            <div><dt>Vértice</dt><dd>Um ponto do grafo. No nosso site: um prédio ou um cruzamento de calçadas.</dd></div>
+            <div><dt>Aresta</dt><dd>Uma ligação entre dois vértices. No nosso site: um trecho de calçada ou de via.</dd></div>
+            <div><dt>Peso</dt><dd>Um número associado à aresta, como distância, tempo ou custo.</dd></div>
+            <div><dt>Grau</dt><dd>Quantas arestas tocam um vértice. No grafo de amizades, Beto tem grau 3.</dd></div>
+            <div><dt>Caminho</dt><dd>Uma sequência de vértices ligados por arestas, como X → Z → W.</dd></div>
+            <div><dt>Ciclo</dt><dd>Um caminho que começa e termina no mesmo vértice sem repetir arestas.</dd></div>
+            <div><dt>Não direcionado</dt><dd>As arestas valem nos dois sentidos, como uma calçada: dá para ir e voltar.</dd></div>
+            <div><dt>Direcionado</dt><dd>As arestas têm sentido único, como seguir alguém em uma rede social.</dd></div>
+          </dl>
+          <p class="curiosidade">
+            <strong>Curiosidade:</strong> se você somar o grau de todos os vértices de qualquer grafo,
+            o resultado é sempre o <em>dobro</em> do número de arestas, porque cada aresta tem duas pontas.
+            Confira no grafo de amizades: 2 + 3 + 3 + 2 + 2 = 12, e ele tem 6 arestas.
+          </p>
+        </div>
+      </article>
+
+      <article class="bloco">
+        <div class="bloco-numero">3</div>
+        <div class="bloco-corpo">
+          <h3>Onde tudo começou: as Pontes de Königsberg</h3>
+          <div class="lado-a-lado">
+            <div>
+              <p>
+                Em 1736, na cidade de Königsberg (hoje Kaliningrado, na Rússia), havia sete pontes ligando
+                duas margens de um rio e duas ilhas. Os moradores se perguntavam: <em>é possível fazer um passeio
+                atravessando cada ponte exatamente uma vez?</em>
+              </p>
+              <p>
+                O matemático suíço <strong>Leonhard Euler</strong> percebeu que o formato das ruas não importava.
+                Só importavam as <strong>regiões</strong> (vértices) e as <strong>pontes</strong> (arestas).
+                Assim ele criou a primeira ideia de grafo da história.
+              </p>
+              <p>
+                Euler mostrou que o passeio é <strong>impossível</strong>. Um passeio assim só existe se
+                nenhum vértice, ou exatamente dois, tiverem grau ímpar, e em Königsberg
+                todas as quatro regiões tinham grau ímpar (5, 3, 3 e 3).
+              </p>
+            </div>
+            <figure>
+              <svg viewBox="0 0 240 200" class="ilustracao" role="img" aria-label="Grafo das sete pontes de Königsberg">
+                <g class="il-aresta">
+                  <path d="M120 30 Q 70 65 80 100"/><path d="M120 30 Q 105 70 80 100"/>
+                  <path d="M120 170 Q 70 135 80 100"/><path d="M120 170 Q 105 130 80 100"/>
+                  <path d="M80 100 L 200 100"/>
+                  <path d="M120 30 Q 175 45 200 100"/><path d="M120 170 Q 175 155 200 100"/>
+                </g>
+                <g class="il-vertice">
+                  <circle cx="120" cy="30" r="17"/><text x="120" y="30">N</text>
+                  <circle cx="80" cy="100" r="17"/><text x="80" y="100">I</text>
+                  <circle cx="120" cy="170" r="17"/><text x="120" y="170">S</text>
+                  <circle cx="200" cy="100" r="17"/><text x="200" y="100">L</text>
+                </g>
+              </svg>
+              <figcaption>N e S = margens do rio · I = ilha central · L = ilha leste · 7 arestas = 7 pontes.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </article>
+
+      <article class="bloco">
+        <div class="bloco-numero">4</div>
+        <div class="bloco-corpo">
+          <h3>Onde os grafos são usados?</h3>
+          <p>Você usa grafos todos os dias, mesmo sem perceber:</p>
+          <ul class="aplicacoes">
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>
+              <strong>GPS e aplicativos de mapa</strong>
+              <span>Esquinas são vértices e ruas são arestas. O aplicativo calcula a rota mais rápida com algoritmos de menor caminho.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg>
+              <strong>Redes sociais</strong>
+              <span>Pessoas são vértices e amizades são arestas. Assim surgem as sugestões de “pessoas que você talvez conheça”.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+              <strong>Internet</strong>
+              <span>Roteadores são vértices. Protocolos como o OSPF usam o próprio algoritmo de Dijkstra para escolher por onde os dados viajam.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+              <strong>Entregas e logística</strong>
+              <span>Empresas planejam a ordem das entregas para gastar menos combustível e tempo.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><path d="M2 16l20-6-3-3-7 2-5-5-2 1 3 6-4 1-2-2-1 1 2 4z"/></svg>
+              <strong>Voos e transporte público</strong>
+              <span>Aeroportos e estações são vértices; voos e linhas de ônibus são arestas.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg>
+              <strong>Jogos</strong>
+              <span>Personagens controlados pelo computador encontram caminhos pelo cenário usando grafos.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15zM5 19l7-7"/></svg>
+              <strong>Biologia</strong>
+              <span>Cadeias alimentares são grafos direcionados: a aresta indica “quem serve de alimento para quem”.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" class="icone"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+              <strong>Energia e água</strong>
+              <span>Redes elétricas e de abastecimento são planejadas como grafos para levar recursos a todas as casas.</span>
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="bloco">
+        <div class="bloco-numero">5</div>
+        <div class="bloco-corpo">
+          <h3>O algoritmo de Dijkstra, passo a passo</h3>
+          <p>
+            Em 1956, o cientista da computação holandês <strong>Edsger W. Dijkstra</strong> criou um método
+            para encontrar o caminho mais curto em um grafo com pesos. Ele contou que pensou na ideia em
+            cerca de vinte minutos, enquanto tomava café em Amsterdã! A ideia principal é:
+          </p>
+          <ol class="regras">
+            <li>A origem começa com distância <strong>0</strong> e todos os outros vértices com <strong>∞</strong> (infinito).</li>
+            <li>Escolha o vértice <strong>não visitado</strong> com a <strong>menor distância</strong>.</li>
+            <li>Olhe os vizinhos dele: se passar por ele deixa o caminho até um vizinho mais curto, <strong>atualize</strong> a distância desse vizinho.</li>
+            <li>Marque o vértice como <strong>visitado</strong> e volte ao passo 2 até chegar ao destino.</li>
+          </ol>
+          <p>Clique em <strong>Próximo passo</strong> e acompanhe o algoritmo encontrando o menor caminho de <strong>A</strong> até <strong>F</strong>:</p>
+
+          <div class="demo">
+            <div class="demo-grafo">
+              <svg id="demoSvg" viewBox="0 0 520 270" role="img" aria-label="Demonstração do algoritmo de Dijkstra"></svg>
+              <div class="demo-legenda">
+                <span><i class="d-atual"></i>Analisando agora</span>
+                <span><i class="d-visitado"></i>Visitado (distância definitiva)</span>
+                <span><i class="d-novo"></i>Não visitado</span>
+              </div>
+            </div>
+            <div class="demo-lado">
+              <p id="demoTexto" class="demo-texto" aria-live="polite"></p>
+              <table class="demo-tabela">
+                <thead><tr><th>Vértice</th><th>Distância</th><th>Veio de</th><th>Visitado</th></tr></thead>
+                <tbody id="demoTabela"></tbody>
+              </table>
+              <div class="demo-controles">
+                <button id="demoVoltar" class="btn secundario">Voltar</button>
+                <span id="demoContador"></span>
+                <button id="demoAvancar" class="btn primario">Próximo passo</button>
+              </div>
+              <button id="demoReiniciar" class="link">Reiniciar demonstração</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bloco">
+        <div class="bloco-numero">6</div>
+        <div class="bloco-corpo">
+          <h3>E como este site usa tudo isso?</h3>
+          <ol class="etapas">
+            <li><strong>A planta vira um grafo.</strong> Cada prédio da UTFPR é um vértice. Os cruzamentos de calçadas também viram vértices, chamados de <em>pontos de passagem</em> (J1, J2...).</li>
+            <li><strong>As calçadas viram arestas.</strong> Só ligamos pontos que têm um caminho de verdade na planta; nenhuma aresta atravessa um prédio.</li>
+            <li><strong>Cada aresta recebe um peso.</strong> Como a planta não tem escala, o peso é uma <em>estimativa</em> em metros, calculada pelo comprimento do caminho no desenho.</li>
+            <li><strong>O Dijkstra entra em ação.</strong> Quando você escolhe origem e destino, o algoritmo testa os caminhos possíveis e devolve o de menor distância total.</li>
+            <li><strong>O resultado aparece no mapa.</strong> A rota é desenhada sobre a planta. Use o botão <em>Visualizar grafo</em> para ver o mesmo caminho só com bolinhas e linhas.</li>
+          </ol>
+          <a href="#navegador" class="btn primario btn-inline">Experimentar no mapa</a>
+        </div>
+      </article>
+
+      <article class="bloco">
+        <div class="bloco-numero">7</div>
+        <div class="bloco-corpo">
+          <h3>Teste seus conhecimentos</h3>
+          <p>Escolha uma resposta em cada pergunta. A correção aparece na hora.</p>
+          <div id="quiz" class="quiz"></div>
+          <p id="quizPlacar" class="quiz-placar"></p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="sobre" id="sobre">
+    <div class="conteudo">
+      <header class="secao-topo">
+        <span class="sobretitulo">Sobre o projeto</span>
+        <h2>Quem fez</h2>
+        <p>
+          O UTFPR Campus Navigator é um projeto acadêmico que mostra, na prática, a aplicação da
+          Teoria dos Grafos e do algoritmo de Dijkstra em um problema real: andar pelo campus.
+        </p>
+      </header>
+
+      <div class="creditos">
+        <div class="pessoa">
+          <span class="avatar" aria-hidden="true">MF</span>
+          <div>
+            <span class="papel">Desenvolvimento</span>
+            <strong>Marcelo de Lucas Barbieri Fonseca</strong>
+            <span>Aluno do curso de Bacharelado em Sistemas de Informação</span>
+          </div>
+        </div>
+        <div class="pessoa">
+          <span class="avatar" aria-hidden="true">AA</span>
+          <div>
+            <span class="papel">Professor</span>
+            <strong>Prof. Alireza Mohebi Ashtiani</strong>
+            <span>Professor responsável pelo projeto</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cartao dicas">
+        <h3>Para professores: como usar este site em sala</h3>
+        <ol>
+          <li>Mostre a planta e peça para a turma <strong>adivinhar</strong> o caminho mais curto entre dois prédios.</li>
+          <li>Calcule a rota no navegador e compare com os palpites. O caminho “mais óbvio” nem sempre é o menor.</li>
+          <li>Abra <strong>Visualizar grafo</strong> para mostrar que o mapa virou apenas vértices, arestas e pesos.</li>
+          <li>Use a demonstração <strong>passo a passo</strong> do Dijkstra para explicar como o computador decide.</li>
+          <li>Finalize com o <strong>quiz</strong> e com o desafio: “Que outras coisas da sua cidade poderiam virar um grafo?”</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <img src="assets/logo-utfpr.png" alt="UTFPR" width="1024" height="407">
+    <p>
+      UTFPR Campus Navigator · Desenvolvido por <strong>Marcelo de Lucas Barbieri Fonseca</strong>
+      · Prof. <strong>Alireza Mohebi Ashtiani</strong>
+    </p>
+    <p class="rodape-nota">Projeto acadêmico. As distâncias exibidas são estimativas baseadas na planta do campus.</p>
+  </footer>
+
+  <dialog id="dialogGrafo" class="dialogo">
+    <div class="dialogo-topo">
+      <div>
+        <h2>Visualização do grafo</h2>
+        <p id="infoGrafo"></p>
+      </div>
+      <button id="fecharGrafo" class="fechar" aria-label="Fechar">×</button>
+    </div>
+    <svg id="svgGrafo" class="svg-grafo" role="img" aria-label="Grafo com vértices, arestas e pesos"></svg>
+    <p class="nota">
+      Círculos grandes = locais · círculos pequenos = pontos de passagem · números = peso em metros (estimado).
+      Gerado a partir das mesmas listas <code>pontos</code> e <code>caminhos</code> usadas pelo Dijkstra.
+    </p>
+  </dialog>
+
+  <script src="graph.js"></script>
+  <script src="map.js"></script>
+  <script src="script.js"></script>
+  <script src="aprender.js"></script>
+</body>
+</html>
